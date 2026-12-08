@@ -2,8 +2,6 @@ import TryCatch from "../middlewares/TryCatch.js";
 
 import { Courses } from "../models/course.js";
 import { Lecture } from "../models/Lecture.js";
-import { rm } from "fs";
-import {promisify } from "util"
 import fs from "fs"
 import { User } from "../models/user.js";
 
@@ -58,34 +56,31 @@ export const addLecture=TryCatch(async(req,res)=>{
 
 })
 
+const unlinkSafe = (filePath) =>
+    new Promise((resolve) => fs.unlink(filePath, resolve));
+
 export const deleteLecture = TryCatch(async(req,res)=>{
     const lecture=await Lecture.findById(req.params.id);
 
-    rm(lecture.video,()=>{
-        console.log("Video deleted");
-    });
+    await unlinkSafe(lecture.video);
 
     await lecture.deleteOne();
 
     res.json({message:"Lecture Deleted"});
 
 });
-const unlinkAsync = promisify(fs.unlink)
+
 export const deleteCourse = TryCatch(async(req,res)=>{
     const course = await Courses.findById(req.params.id)
 
     const lectures = await Lecture.find({course: course._id})
 
     await Promise.all(
-        lectures.map(async(lecture)=>{
-            await unlinkAsync(lecture.video);
-            console.log("Video Deleted");
-        })
+        lectures.map((lecture) => unlinkSafe(lecture.video))
     );
 
-    rm(course.image,()=>{
-    console.log("Image deleted");
-    });
+    await unlinkSafe(course.image);
+
     await Lecture.find({course: req.params.id}).deleteMany()
 
     await course.deleteOne()
