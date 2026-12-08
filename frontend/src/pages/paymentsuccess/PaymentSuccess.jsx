@@ -1,32 +1,28 @@
 import React, { useEffect } from "react";
 import "./paymentSuccess.css";
 import { Link, useParams } from "react-router-dom";
-import axios from "axios";
-import { server } from "../../config";
+import api from "../../api";
 import { UserData } from "../../context/UserContext";
+import { CourseData } from "../../context/CourseContext";
 
 const PaymentSuccess = () => {
-  const params = useParams(); 
+  const params = useParams();
   const { user, fetchUser } = UserData();
+  const { fetchMyCourse } = CourseData();
 
   useEffect(() => {
     const enrollCourse = async () => {
       try {
-        await axios.post(
-          `${server}/api/course/enroll/${params.id}`,
-          {},
-          { withCredentials: true }
-        );
-
-        
-        fetchUser();
+        await api.post(`/api/course/checkout/${params.id}`, {});
+        await fetchUser();
+        await fetchMyCourse();
       } catch (error) {
         console.log(error);
       }
     };
 
     enrollCourse();
-  }, []);
+  }, [params.id, fetchUser, fetchMyCourse]);
 
   return (
     <div className="payment-success-page">
@@ -36,10 +32,7 @@ const PaymentSuccess = () => {
           <p>Your course subscription has been activated!</p>
           <p>Reference no: {params.id}</p>
 
-          <Link
-            to={`/${user._id}/dashboard`}
-            className="common-btn"
-          >
+          <Link to="/dashboard" className="common-btn">
             Go to Dashboard
           </Link>
         </div>

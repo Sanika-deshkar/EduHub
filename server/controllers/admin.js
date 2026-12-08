@@ -12,7 +12,7 @@ export const createCourse=TryCatch(async(req,res)=>{
 
     await Courses.create({
         title,description,category,createdBy,
-        image:image?.path,
+        image:image?.path?.replace(/\\/g, "/"),
         duration,
         price,
     });
@@ -41,7 +41,7 @@ export const addLecture=TryCatch(async(req,res)=>{
     const lecture = await Lecture.create({
         title,
         description,
-        video:file?.path,
+        video:file?.path?.replace(/\\/g, "/"),
         course:course._id,
 
     });
@@ -57,10 +57,16 @@ export const addLecture=TryCatch(async(req,res)=>{
 })
 
 const unlinkSafe = (filePath) =>
-    new Promise((resolve) => fs.unlink(filePath, resolve));
+    new Promise((resolve) => {
+        if (!filePath) return resolve();
+        fs.unlink(filePath, resolve);
+    });
 
 export const deleteLecture = TryCatch(async(req,res)=>{
     const lecture=await Lecture.findById(req.params.id);
+    if (!lecture) {
+        return res.status(404).json({ message: "Lecture not found" });
+    }
 
     await unlinkSafe(lecture.video);
 
@@ -72,6 +78,9 @@ export const deleteLecture = TryCatch(async(req,res)=>{
 
 export const deleteCourse = TryCatch(async(req,res)=>{
     const course = await Courses.findById(req.params.id)
+    if (!course) {
+        return res.status(404).json({ message: "Course not found" });
+    }
 
     const lectures = await Lecture.find({course: course._id})
 
@@ -118,6 +127,9 @@ export const getAllUser = TryCatch(async(req,res)=>{
 export const updateRole = TryCatch(async (req, res) => {
   
   const user = await User.findById(req.params.id);
+  if (!user) {
+    return res.status(404).json({ message: "User not found" });
+  }
 
   if (user.role === "user") {
     user.role = "admin";

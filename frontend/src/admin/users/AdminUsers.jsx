@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import "./users.css";
 import { useNavigate } from "react-router-dom";
-import Layout from "../utils/Layout";
 import toast from "react-hot-toast";
 import api from '../../api'
 
@@ -9,38 +8,44 @@ const AdminUsers = ({ user }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-  if (user && user.role !== "admin") {
-    navigate("/");
-  }
-}, [user, navigate]);
-
+    if (user && user.role !== "admin") {
+      navigate("/");
+    }
+  }, [user, navigate]);
 
   const [users, setUsers] = useState([]);
 
-  async function fetchUsers() {
-  try {
-    const { data } = await api.get("/api/users",{
-      headers:{
-        token: localStorage.getItem("token"),
-      }
-    });
-    setUsers(data.users);
-  } catch (error) {
-    console.log(error.response?.data || error.message);
-  }
-}
-
-
-  useEffect(() => {
-    fetchUsers();
+  const fetchUsers = useCallback(async () => {
+    try {
+      const { data } = await api.get("/api/users");
+      setUsers(data.users);
+    } catch (error) {
+      console.log(error.response?.data || error.message);
+    }
   }, []);
 
-   const updateRole = async (id, role) => {
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get("/api/users")
+      .then(({ data }) => {
+        if (!cancelled) {
+          setUsers(data.users);
+        }
+      })
+      .catch((error) => {
+        console.log(error.response?.data || error.message);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const updateRole = async (id) => {
     if (window.confirm("Are you sure you want to update this user role?")) {
       try {
-        const { data } = await api.put(`/api/user/${id}`, {
-          role,
-        });
+        const { data } = await api.put(`/api/user/${id}`);
 
         toast.success(data.message);
         fetchUsers();
@@ -50,7 +55,6 @@ const AdminUsers = ({ user }) => {
     }
   };
 
-  console.log(users);
   return (
     
       <div className="users">
@@ -66,10 +70,10 @@ const AdminUsers = ({ user }) => {
             </tr>
           </thead>
 
-          {users &&
-            users.map((e, i) => (
-              <tbody>
-                <tr>
+          <tbody>
+            {users &&
+              users.map((e, i) => (
+                <tr key={e._id}>
                   <td>{i + 1}</td>
                   <td>{e.name}</td>
                   <td>{e.email}</td>
@@ -83,8 +87,8 @@ const AdminUsers = ({ user }) => {
                     </button>
                   </td>
                 </tr>
-              </tbody>
-            ))}
+              ))}
+          </tbody>
         </table>
       </div>
   );

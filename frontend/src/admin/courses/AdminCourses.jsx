@@ -1,5 +1,4 @@
-import React, { useState } from "react";
-import Layout from "../utils/Layout";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CourseData } from "../../context/CourseContext";
 import CourseCard from "../../components/courseCard/CourseCard";
@@ -20,8 +19,6 @@ const categories = [
 const AdminCourses = ({ user }) => {
   const navigate = useNavigate();
 
-  if (user && user.role !== "admin") return navigate("/");
-
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
@@ -31,6 +28,12 @@ const AdminCourses = ({ user }) => {
   const [image, setImage] = useState("");
   const [imagePrev, setImagePrev] = useState("");
   const [btnLoading, setBtnLoading] = useState(false);
+
+  useEffect(() => {
+    if (user && user.role !== "admin") {
+      navigate("/");
+    }
+  }, [user, navigate]);
 
   const changeImageHandler = (e) => {
     const file = e.target.files[0];
@@ -61,18 +64,9 @@ const submitHandler = async (e) => {
 
 
   try {
-    const {data}= await api.post(
-      "/api/course/new",
-      formData,
-      {
-         headers: {
-          token: localStorage.getItem("token"),
-        },
-      }
-    );
+    await api.post("/api/course/new", formData);
 
     toast.success("Course Added Successfully");
-    setBtnLoading(false);
     await fetchCourses();
     setImage("");
     setTitle("");
@@ -84,6 +78,8 @@ const submitHandler = async (e) => {
     setCategory("");
   } catch (error) {
     toast.error(error.response?.data?.message || "Something went wrong");
+  } finally {
+    setBtnLoading(false);
   }
 };
 

@@ -11,7 +11,7 @@ const Dashboard = () => {
     
     useEffect(() => {
         if(user) fetchMyCourse();
-    }, [user]);
+    }, [user, fetchMyCourse]);
 
     return (
         <div className="student-dashboard">

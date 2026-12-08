@@ -2,8 +2,7 @@ import React, { useState } from "react";
 import "./auth.css";
 import { useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import axios from "axios";
-import { server } from "../../config";
+import api from "../../api";
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState("");
@@ -15,7 +14,7 @@ const ForgotPassword = () => {
     e.preventDefault();
     setBtnLoading(true);
     try {
-      const { data } = await axios.post(`${server}/api/user/forgot`, {
+      const { data } = await api.post("/api/user/forgot", {
         email,
         password,
       });

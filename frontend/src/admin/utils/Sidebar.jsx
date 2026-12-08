@@ -4,8 +4,6 @@ import { Link } from 'react-router-dom'
 import { IoIosHome } from "react-icons/io";
 import { FaBook, FaUserAlt } from 'react-icons/fa'
 import {AiOutlineLogout} from 'react-icons/ai'
-import api from "../../api";
-import { useNavigate } from "react-router-dom";
 
 
 const Sidebar = () => {

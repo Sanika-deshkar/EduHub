@@ -10,8 +10,11 @@ const Header = ({isAuth}) => {
             <Link  to={'/'}>Home</Link>
             <Link  to={'/courses'}>Course</Link>
             <Link  to={'/about'}>About</Link>
-            <Link  to={'/account'}>Account</Link>
-
+            {isAuth ? (
+              <Link to={'/account'}>Account</Link>
+            ) : (
+              <Link to={'/login'}>Login</Link>
+            )}
         </div>
     </header>
   )

@@ -11,17 +11,29 @@ const CourseStudy = ({user}) => {
     const {fetchCourse,course} = CourseData()
     const navigate=useNavigate()
 
-    if(user && user.role !=="admin" && !user.subscription.includes(params.id))
-        return navigate('/');
+    const isUnauthorized = Boolean(
+      user && user.role !== "admin" && !user.subscription?.includes(params.id)
+    );
+
+    useEffect(() => {
+      if (isUnauthorized) {
+        navigate('/');
+      }
+    }, [isUnauthorized, navigate]);
 
     useEffect(()=>{
+      if (!isUnauthorized) {
         fetchCourse(params.id)
-    },[])
+      }
+    },[params.id, fetchCourse, isUnauthorized])
+
+    if (isUnauthorized) return null;
+
   return (
     <>
     {course && (
         <div className="course-study-page">
-          <img src={`${server}/${course.image}`} alt="" width={350} />
+          <img src={`${server}/${course.image?.replace(/\\/g, "/")}`} alt="" width={350} />
           <h2>{course.title}</h2>
           <h4>{course.description}</h4>
           <h5>by - {course.createdBy}</h5>

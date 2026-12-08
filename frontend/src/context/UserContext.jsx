@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import api from "../api";
 import toast, { Toaster } from "react-hot-toast";
 
@@ -23,8 +23,10 @@ export const UserContextProvider = ({ children }) => {
     setUser(data.user);
     setIsAuth(true);
 
+    if (fetchMyCourse) {
+      await fetchMyCourse();
+    }
     navigate("/");
-    fetchMyCourse();
   } catch (error) {
     setIsAuth(false);
     toast.error(error.response?.data?.message || "Login Failed");
@@ -47,22 +49,66 @@ export const UserContextProvider = ({ children }) => {
     }
   }
 
-  async function fetchUser() {
+  const fetchUser = useCallback(async () => {
+  const token = localStorage.getItem("token");
+  if (!token) {
+    setIsAuth(false);
+    setUser(null);
+    setLoading(false);
+    return;
+  }
+
   try {
     const { data } = await api.get("/api/user/me");
     setIsAuth(true);
     setUser(data.user);
   } catch (error) {
-    
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+    }
     setIsAuth(false);
     setUser(null);
   } finally {
     setLoading(false);
   }
-}
+}, []);
 
   useEffect(() => {
-    fetchUser();
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    api
+      .get("/api/user/me")
+      .then(({ data }) => {
+        if (!cancelled) {
+          setIsAuth(true);
+          setUser(data.user);
+        }
+      })
+      .catch((error) => {
+        if (error.response?.status === 401 || error.response?.status === 403) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+        }
+        if (!cancelled) {
+          setIsAuth(false);
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (

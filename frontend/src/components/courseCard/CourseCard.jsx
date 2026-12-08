@@ -5,26 +5,22 @@ import { UserData } from "../../context/UserContext";
 import { CourseData } from "../../context/CourseContext";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import axios from "axios";
+import api from "../../api";
 
 const CourseCard = ({ course }) => {
   const navigate = useNavigate();
-  const { user, isAuth, setUser, fetchUser } = UserData();
+  const { user, isAuth, setUser } = UserData();
   const { fetchCourses, fetchMyCourse } = CourseData();
 
   // DELETE COURSE (admin)
   const deleteHandler = async (id) => {
     if (confirm("Are you sure you want to delete this course?")) {
       try {
-        const { data } = await axios.delete(`${server}/api/course/${id}`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
+        const { data } = await api.delete(`/api/course/${id}`);
         toast.success(data.message);
         fetchCourses();
       } catch (error) {
-        toast.error(error.response?.data?.message);
+        toast.error(error.response?.data?.message || "Delete failed");
       }
     }
   };
@@ -32,22 +28,14 @@ const CourseCard = ({ course }) => {
   // BUY COURSE
   const buyCourseHandler = async () => {
     try {
-      const { data } = await axios.post(
-        `${server}/api/course/checkout/${course._id}`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
+      await api.post(`/api/course/checkout/${course._id}`, {});
 
       toast.success("Course purchased successfully!");
 
       // Update user subscription locally
       setUser({
         ...user,
-        subscription: [...user.subscription, course._id],
+        subscription: [...(user?.subscription || []), course._id],
       });
 
       fetchMyCourse(); // refresh dashboard
@@ -57,10 +45,12 @@ const CourseCard = ({ course }) => {
     }
   };
 
+  const imagePath = course.image?.replace(/\\/g, "/");
+
   return (
     <div className="course-card">
       <div className="course-image-wrap">
-        <img src={`${server}/${course.image}`} alt={course.title} className="course-image" />
+        <img src={`${server}/${imagePath}`} alt={course.title} className="course-image" />
         <span className="course-price-tag">₹{course.price}</span>
       </div>
 
@@ -77,7 +67,7 @@ const CourseCard = ({ course }) => {
             <>
               {user && user.role !== "admin" ? (
                 <>
-                  {user.subscription.includes(course._id) ? (
+                  {user.subscription?.includes(course._id) ? (
                     <button
                       onClick={() => navigate(`/course/study/${course._id}`)}
                       className="common-btn"

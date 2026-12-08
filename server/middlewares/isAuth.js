@@ -2,20 +2,28 @@ import jwt from "jsonwebtoken";
 import { User } from "../models/user.js";
 
 export const isAuth = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  const rawToken =
+    authHeader && authHeader.startsWith("Bearer ")
+      ? authHeader.split(" ")[1]
+      : req.headers.token;
+
+  if (!rawToken) {
+    return res.status(403).json({ message: "Please Login" });
+  }
+
+  let decodedData;
   try {
-    const authHeader = req.headers.authorization;
+    decodedData = jwt.verify(rawToken, process.env.Jwt_Sec);
+  } catch {
+    return res.status(401).json({ message: "Login First" });
+  }
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(403).json({ message: "Please Login" });
-    }
+  if (!decodedData?._id) {
+    return res.status(401).json({ message: "Invalid token" });
+  }
 
-    const token = authHeader.split(" ")[1];
-    const decodedData = jwt.verify(token, process.env.Jwt_Sec);
-
-    if (!decodedData._id) {
-      return res.status(401).json({ message: "Invalid token" });
-    }
-
+  try {
     const user = await User.findById(decodedData._id);
 
     if (!user) {
@@ -25,7 +33,7 @@ export const isAuth = async (req, res, next) => {
     req.user = user;
     next();
   } catch (error) {
-    return res.status(401).json({ message: "Login First" });
+    return res.status(500).json({ message: error.message });
   }
 };
 

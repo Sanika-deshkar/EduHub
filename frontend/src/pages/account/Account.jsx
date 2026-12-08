@@ -13,7 +13,7 @@ const Account = ({ user }) => {
 
   const logoutHandler = () => {
     localStorage.clear();
-    setUser([]);
+    setUser(null);
     setIsAuth(false);
     toast.success("Logged Out");
     navigate("/login");

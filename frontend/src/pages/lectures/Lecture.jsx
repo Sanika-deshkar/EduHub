@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import "./lecture.css";
 import { useNavigate, useParams } from "react-router-dom";
-import axios from "axios";
+import api from "../../api";
 import { server } from "../../config";
 import Loading from "../../components/loading/Loading";
 import toast from "react-hot-toast";
@@ -22,56 +22,37 @@ const Lecture = ({ user }) => {
   const [videoPrev, setVideoPrev] = useState("");
   const [btnLoading, setBtnLoading] = useState(false);
 
-  // const [completed, setCompleted] = useState(0);
-  // const [completedLec, setCompletedLec] = useState(0);
-  // const [lectLength, setLectLength] = useState(0);
-  // const [progress, setProgress] = useState([]);
-
-  /* -------------------- ACCESS CONTROL -------------------- */
-  useEffect(() => {
-  if (!user) return;
-
-  if (
-    user.role !== "admin" &&
-    !user.subscription?.includes(params.id)
-  ) {
-    navigate("/");
-    return;
-  }
-  fetchLectures();
-}, [user, params.id]);
-
-
   /* -------------------- FETCH ALL LECTURES -------------------- */
-  const fetchLectures = async () => {
+  const fetchLectures = useCallback(async () => {
     try {
-      const { data } = await axios.get(
-        `${server}/api/lectures/${params.id}`,
-        {
-          headers: {
-  Authorization: `Bearer ${localStorage.getItem("token")}`,
-},
-
-        }
-      );
+      const { data } = await api.get(`/api/lectures/${params.id}`);
       setLectures(data.lectures);
     } catch (error) {
       console.log(error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [params.id]);
+
+  /* -------------------- ACCESS CONTROL -------------------- */
+  useEffect(() => {
+    if (!user) return;
+
+    if (
+      user.role !== "admin" &&
+      !user.subscription?.includes(params.id)
+    ) {
+      navigate("/");
+      return;
+    }
+    fetchLectures();
+  }, [user, params.id, navigate, fetchLectures]);
 
   /* -------------------- FETCH SINGLE LECTURE -------------------- */
   const fetchLecture = async (id) => {
     setLecLoading(true);
     try {
-      const { data } = await axios.get(`${server}/api/lecture/${id}`, {
-        headers: {
-  Authorization: `Bearer ${localStorage.getItem("token")}`,
-},
-
-      });
+      const { data } = await api.get(`/api/lecture/${id}`);
       setLecture(data.lecture);
     } catch (error) {
       console.log(error);
@@ -79,46 +60,6 @@ const Lecture = ({ user }) => {
       setLecLoading(false);
     }
   };
-
-  /* -------------------- FETCH PROGRESS (SAFE) -------------------- */
-//   const fetchProgress = async () => {
-//  try {
-//       const { data } = await axios.get(
-//         `${server}/api/user/progress?course=${params.id}`,
-//         {
-//           headers: {
-//             token: localStorage.getItem("token"),
-//           },
-//         }
-//       );
-
-//       setCompleted(data.courseProgressPercentage || 0);
-//       setCompletedLec(data.completedLectures || 0);
-//       setLectLength(data.allLectures || 0);
-//       setProgress(data.progress || []);
-//     } catch (error) {
-//       console.log("Progress not available yet");
-//     }
-//   };
-
-  /* -------------------- ADD PROGRESS -------------------- */
-//   const addProgress = async (id) => {
-//     try {
-//       await axios.post(
-//         `${server}/api/user/progress?course=${params.id}&lectureId=${id}`,
-//         {},
-//         {
-//           headers: {
-//               token: localStorage.getItem("token"),
-// },
-
-//         }
-//       );
-//       fetchProgress();
-//     } catch (error) {
-//       console.log(error);
-//     }
-//   };
 
   /* -------------------- VIDEO UPLOAD -------------------- */
   const changeVideoHandler = (e) => {
@@ -143,16 +84,7 @@ const Lecture = ({ user }) => {
     myForm.append("file", video);
 
     try {
-      const { data } = await axios.post(
-        `${server}/api/course/${params.id}`,
-        myForm,
-        {
-          headers: {
-  Authorization: `Bearer ${localStorage.getItem("token")}`,
-},
-
-        }
-      );
+      const { data } = await api.post(`/api/course/${params.id}`, myForm);
 
       toast.success(data.message);
       setShow(false);
@@ -174,24 +106,13 @@ const Lecture = ({ user }) => {
       return;
 
     try {
-      const { data } = await axios.delete(`${server}/api/lecture/${id}`, {
-        headers: {
-  Authorization: `Bearer ${localStorage.getItem("token")}`,
-},
-
-      });
+      const { data } = await api.delete(`/api/lecture/${id}`);
       toast.success(data.message);
       fetchLectures();
     } catch (error) {
       toast.error(error.response?.data?.message || "Error");
     }
   };
-
-  /* -------------------- INIT -------------------- */
-  useEffect(() => {
-    fetchLectures();
-    
-  }, [params.id]);
 
   /* -------------------- UI -------------------- */
   if (loading) return <Loading />;
@@ -208,7 +129,7 @@ const Lecture = ({ user }) => {
           ) : lecture.video ? (
             <>
               <video
-                src={`${server}/${lecture.video}`}
+                src={`${server}/${lecture.video.replace(/\\/g, "/")}`}
                 width="100%"
                 controls
                 autoPlay

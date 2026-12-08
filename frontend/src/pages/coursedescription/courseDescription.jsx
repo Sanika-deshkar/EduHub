@@ -4,7 +4,7 @@ import "./courseDescription.css";
 import { useNavigate, useParams } from "react-router-dom";
 import { CourseData } from "../../context/CourseContext";
 import { server } from "../../config";
-import axios from "axios";
+import api from "../../api";
 import toast from "react-hot-toast";
 import { UserData } from "../../context/UserContext";
 import Loading from "../../components/loading/Loading";
@@ -17,39 +17,29 @@ const CourseDescription = ({ user }) => {
 
   const { fetchUser } = UserData();
 
-  const { fetchCourse, course, fetchCourses, fetchMyCourse } = CourseData();
+  const { fetchCourse, course, fetchMyCourse } = CourseData();
 
   useEffect(() => {
     fetchCourse(params.id);
-  }, []);
+  }, [params.id, fetchCourse]);
 
   const checkoutHandler = async () => {
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    await axios.post(
-      `${server}/api/course/checkout/${params.id}`,
-      {},
-      {
-        headers: {
-          token: localStorage.getItem("token"),
-        },
-      }
-    );
+      await api.post(`/api/course/checkout/${params.id}`, {});
 
-    toast.success("Payment Successful 🎉");
+      await fetchUser();
+      await fetchMyCourse();
+      toast.success("Payment Successful 🎉");
 
-    navigate(`/payment-success/${Date.now()}`);
-    setLoading(false);
-  } catch (error) {
-    toast.error(error.response?.data?.message || "Payment failed");
-    setLoading(false);
-  }
-};
-
-
-
-
+      navigate(`/payment-success/${params.id}`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Payment failed");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <>
@@ -61,7 +51,7 @@ const CourseDescription = ({ user }) => {
             <div className="course-description">
               <div className="course-header">
                 <img
-                  src={`${server}/${course.image}`}
+                  src={`${server}/${course.image?.replace(/\\/g, "/")}`}
                   alt=""
                   className="course-image"
                 />
@@ -76,7 +66,7 @@ const CourseDescription = ({ user }) => {
 
               <p>Let's get started with course At ₹{course.price}</p>
 
-              {user && user.subscription.includes(course._id) ? (
+              {user && user.subscription?.includes(course._id) ? (
                 <button
                   onClick={() => navigate(`/course/study/${course._id}`)}
                   className="common-btn"
